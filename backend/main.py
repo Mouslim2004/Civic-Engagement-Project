@@ -1,16 +1,69 @@
-# This is a sample Python script.
+from fastapi import FastAPI
+from models.post import Post
+from utils import define_category_subcategory
+import datetime, time
 
-# Press Maj+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
+app = FastAPI()
+
+post_db = []
 
 
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
+@app.get("/")
+async def root():
+    return {"message": "Hello World"}
 
 
-# Press the green button in the gutter to run the script.
-if __name__ == '__main__':
-    print_hi('PyCharm')
+@app.get("/get_post/")
+async def get_post():
+    return post_db
 
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+
+@app.post("/create_post/")
+async def create_post(idea: Post):
+    result = define_category_subcategory(idea.category, idea.subcategory)
+
+    if len(post_db) == 0:
+        idea.id = 1
+    else:
+        idea.id = len(post_db) + 1
+
+    if result:
+        pass
+    else:
+        return {"message": "Missing values"}
+
+    if not idea.created_at and not idea.updated_at:
+        idea.created_at = str(datetime.datetime.fromtimestamp(time.time()).strftime('%Y/%m/%d %H:%M:%S'))
+        idea.updated_at = str(datetime.datetime.now(datetime.UTC).strftime('%Y/%m/%d %H:%M:%S'))
+
+    post_dict = idea.model_dump()
+    post_db.append(post_dict)
+    return post_dict
+
+
+@app.get("/get_post/{post_id}")
+async def get_single_post(post_id: int):
+    for post in post_db:
+        if post["id"] == post_id:
+            return post
+
+
+@app.put("/update_post/{post_id}")
+async def update_post(post_id: int, post: Post):
+    for p in post_db:
+        if p["id"] == post_id:
+            p["title"] = post.title
+            p["description"] = post.description
+            p["updated_at"] = str(datetime.datetime.now(datetime.UTC).strftime('%Y/%m/%d %H:%M:%S'))
+    return p
+
+
+@app.delete("/delete_post/{post_id}")
+async def delete_post(post_id: int):
+    for p in post_db:
+        if p["id"] == post_id:
+            post_db.remove(p)
+            return {"message": "post removed"}
+
+    else:
+        return {"message": "post not found"}

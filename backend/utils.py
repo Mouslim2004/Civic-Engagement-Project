@@ -1,0 +1,116 @@
+SUBJECT_CLASS = {
+    "Gouvernance et institutions publiques": [
+        "Transparence et lutte contre la corruption", "Système judiciaire et réformes juridiques", "Efficacité de l’administration publique",
+        "Droits des citoyens et libertés civiles", "Processus électoraux et participation politique", "Gouvernance locale et décentralisation"
+    ],
+    "Éducation et connaissances": [
+        "Qualité de l’école et réforme des programmes scolaires", "Enseignement supérieur et recherche", "Accès à l’éducation en milieu rural"
+    ],
+    "Santé et bien-être social": [
+        "Accès aux soins et qualité des soins", "programmes de protection sociale et d’aide sociale",
+        "inclusion des personnes en situation de handicap", "Campagne de nutrition et de santé publique"
+    ],
+    "Économie et emploi": [
+        "Création d’emplois et emploi des jeunes", "Entrepreneuriat et innovation", "salaires équitables et droits des travailleurs",
+        "Diversification économique"
+    ],
+    "Environnement et durabilité": [
+        "Adaptation au changement climatique", "Gestion des déchets et recyclage", "Préservation de l’eau",
+        "Énergies renouvelables", "Protection de la biodiversité", "Agriculture durable"
+    ],
+    "Infrastructures et développement urbain": [
+        "Transports et mobilité", "Logement et urbanisme", "Espaces publics et parcs", "Infrastructures rurales",
+        "Infrastructures numériques (internet, télécommunications)"
+    ],
+    "Technologie et transformation numérique": [
+        "Services d’administration en ligne", "Cyber Sécurité", "Données ouvertes et outils de transparence",
+        "IA et écosystèmes d’innovation", "Inclusion numérique"
+    ],
+    "Culture, identité et communauté": [
+        "Préservation du patrimoine culturel", "Identité nationale et narration", "Initiative de renforcement de la communauté",
+        "Dialogue interculturel"
+    ],
+    "Sécurité et sûreté": [
+        "Prévention de la criminalité", "Systèmes d’intervention d’urgence", "Sécurité routière", "Sécurité aux frontières",
+        "Police de proximité"
+    ],
+    "Égalité et justice sociale": [
+        "Égalité des genres", "Autonomisation des jeunes", "Droits des minorités", "Politiques de lutte contre la discrimination"
+    ],
+    "Relations internationales": [
+        "Diplomatie et partenariat mondial", "Politiques migratoires", "Coopération régionale", "Commerce international"
+    ],
+    "Enfants et famille": [
+        "Protection de l’enfant", "Programmes de soutien à la parentalité", "Développement de la petite enfance",
+        "Initiatives en faveur de la stabilité familiale"
+    ],
+    "Innovation et participation citoyennes": [
+        "Budget participatif", "Assemblées citoyennes", "Consultations publiques", "Projets menés par la communauté",
+        "Idées de politiques issues de la contribution collective"
+    ],
+    "Science, recherche et innovation": [
+        "Priorités nationales en matière de recherche", "Financement scientifique", "Collaboration avec des universités"
+    ],
+    "Activités sportives pour les jeunes": [
+        "Infrastructures sportives", "Clubs de jeunes et centres communautaires", "Programmes de développement des talents"
+    ],
+    "Agriculture, vie rurale et système alimentaire": [
+        "Techniques agricoles modernes", "Développement rural", "Sécurité alimentaire", "Programmes de soutien aux agriculteurs"
+    ]
+}
+
+category, subcategory = [], []
+
+for key in SUBJECT_CLASS.keys():
+    category.append(key)
+
+for value in SUBJECT_CLASS.values():
+    subcategory.append(value)
+
+
+def define_category_subcategory(cat, subcat):
+    get_category = ""
+    new_subcat = ""
+    for keys, values in SUBJECT_CLASS.items():
+        if keys == cat.strip():
+            get_category += cat
+            get_subcategory = values
+            break
+
+    else:
+        print("Category does not exist")
+        return False
+
+    for val in get_subcategory:
+        if subcat == val:
+            new_subcat += subcat
+            break
+    else:
+        print("Subcategory does not exist")
+        return False
+
+    print("Category :", get_category)
+    print("Subcategory :", new_subcat)
+    return True
+
+
+"""
+    {
+        "id": 1,
+        "title": "Baz",
+        "description": "An optional description for our community",
+        "category": "Gouvernance et institutions publiques",
+        "subcategory": "Transparence et lutte contre la corruption",
+        "publish": false,
+        "created_at": "2026/12/15 21:15:45",
+        "updated_at": "2026/12/15 21:15:45"
+    }
+
+"""
+
+
+
+
+
+
+
