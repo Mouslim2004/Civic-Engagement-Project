@@ -15,7 +15,12 @@ async def root():
 
 @app.get("/get_post/")
 async def get_post():
-    return post_db
+    result = []
+    for item in post_db:
+        if item["publish"]:
+            result.append(item)
+
+    return result
 
 
 @app.get("/search_post/")
@@ -53,6 +58,8 @@ async def get_single_post(post_id: int):
     for post in post_db:
         if post["id"] == post_id:
             return post
+    else:
+        return {"message": "No post found"}
 
 
 @app.put("/update_post/{post_id}")
@@ -62,7 +69,9 @@ async def update_post(post_id: int, post: Post):
             p["title"] = post.title
             p["description"] = post.description
             p["updated_at"] = str(datetime.datetime.now(datetime.UTC).strftime('%Y/%m/%d %H:%M:%S'))
-    return p
+            return p
+    else:
+        return {"message": "post not found"}
 
 
 @app.delete("/delete_post/{post_id}")
@@ -74,3 +83,15 @@ async def delete_post(post_id: int):
 
     else:
         return {"message": "post not found"}
+
+
+@app.get("/report_post/{post_id}")
+async def report_post(post_id: int):
+    for p in post_db:
+        if p["id"] == post_id:
+            p["is_signaled"] += 1
+            return p
+    else:
+        return {"message": "post not found"}
+
+

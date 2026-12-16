@@ -112,22 +112,19 @@ def get_tags(description):
 def search_text(text, postDB):
     result = []
     for item in postDB:
+        if item["publish"]:
+            for word in item["title"].split():
+                if text.lower().startswith(word.lower()) or text.lower() == word.lower():
+                    result.append(item)
 
-        for word in item["title"].split():
-            if text.lower().startswith(word.lower()) or text.lower() == word.lower():
-                result.append(item)
-                # return item
+            for word in item["description"].split():
+                if text.lower().startswith(word.lower()) or text.lower() == word.lower():
+                    result.append(item)
 
-        for word in item["description"].split():
-            if text.lower().startswith(word.lower()) or text.lower() == word.lower():
-                result.append(item)
-                # return item
-
-        for word in item["tags"]:
-            ht, wd = word.split("#")
-            if text.lower().startswith(word.lower()) or text.lower() == word.lower() or text.lower() == wd.lower():
-                result.append(item)
-                # return item
+            for word in item["tags"]:
+                ht, wd = word.split("#")
+                if text.lower().startswith(word.lower()) or text.lower() == word.lower() or text.lower() == wd.lower():
+                    result.append(item)
 
     return result
 

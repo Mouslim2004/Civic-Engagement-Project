@@ -9,6 +9,7 @@ class Post(BaseModel):
     subcategory: str
     publish: bool = Field(default=False, title="The status of the post")
     tags: list[str] = []
+    is_signaled: int = Field(default=0, title="The state of the post")
     created_at: str | None = None
     updated_at: str | None = None
 
