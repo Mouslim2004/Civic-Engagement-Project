@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from models.post import Post
-from utils import define_category_subcategory
+from utils import define_category_subcategory, get_tags, search_text
 import datetime, time
 
 app = FastAPI()
@@ -18,6 +18,12 @@ async def get_post():
     return post_db
 
 
+@app.get("/search_post/")
+async def search_post(text_search: str):
+    result = search_text(text_search, post_db)
+    return result
+
+
 @app.post("/create_post/")
 async def create_post(idea: Post):
     result = define_category_subcategory(idea.category, idea.subcategory)
@@ -32,9 +38,10 @@ async def create_post(idea: Post):
     else:
         return {"message": "Missing values"}
 
-    if not idea.created_at and not idea.updated_at:
+    if not idea.created_at and not idea.updated_at and not idea.tags:
         idea.created_at = str(datetime.datetime.fromtimestamp(time.time()).strftime('%Y/%m/%d %H:%M:%S'))
         idea.updated_at = str(datetime.datetime.now(datetime.UTC).strftime('%Y/%m/%d %H:%M:%S'))
+        idea.tags = get_tags(idea.description)
 
     post_dict = idea.model_dump()
     post_db.append(post_dict)

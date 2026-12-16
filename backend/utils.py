@@ -1,3 +1,5 @@
+import re
+
 SUBJECT_CLASS = {
     "Gouvernance et institutions publiques": [
         "Transparence et lutte contre la corruption", "Système judiciaire et réformes juridiques", "Efficacité de l’administration publique",
@@ -89,9 +91,45 @@ def define_category_subcategory(cat, subcat):
         print("Subcategory does not exist")
         return False
 
-    print("Category :", get_category)
-    print("Subcategory :", new_subcat)
     return True
+
+
+def get_tags(description):
+    tags = []
+    desc_list = description.split(' ')
+    pattern = re.compile(r'^#')
+
+    for word in desc_list:
+        if re.search(pattern, word) is not None:
+            if word.endswith('.'):
+                wd, pt = word.split('.')
+                tags.append(wd)
+            tags.append(word)
+
+    return tags  # set(tags)
+
+
+def search_text(text, postDB):
+    result = []
+    for item in postDB:
+
+        for word in item["title"].split():
+            if text.lower().startswith(word.lower()) or text.lower() == word.lower():
+                result.append(item)
+                # return item
+
+        for word in item["description"].split():
+            if text.lower().startswith(word.lower()) or text.lower() == word.lower():
+                result.append(item)
+                # return item
+
+        for word in item["tags"]:
+            ht, wd = word.split("#")
+            if text.lower().startswith(word.lower()) or text.lower() == word.lower() or text.lower() == wd.lower():
+                result.append(item)
+                # return item
+
+    return result
 
 
 """
