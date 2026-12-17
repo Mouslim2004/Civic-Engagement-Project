@@ -3,8 +3,8 @@ from pydantic import BaseModel, Field
 
 class Post(BaseModel):
     id: int | None = None
-    title: str = Field(default=None, title="The title of the post", max_length=100)  # examples=["Foo"]
-    description: str = Field(default=None, title="The description of the post", max_length=1000)
+    title: str = Field(title="The title of the post", max_length=100, min_length=10)  # examples=["Foo"]
+    description: str = Field(title="The description of the post", max_length=1000, min_length=10)
     category: str
     subcategory: str
     publish: bool = Field(default=False, title="The status of the post")

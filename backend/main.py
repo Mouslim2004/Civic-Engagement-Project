@@ -1,11 +1,13 @@
 from fastapi import FastAPI
 from models.post import Post
-from utils import define_category_subcategory, get_tags, search_text
+from models.user import UserOut, UserIn
+from utils import define_category_subcategory, get_tags, search_text, hashing_password, valid_user_data
 import datetime, time
 
 app = FastAPI()
 
 post_db = []
+user_db = []
 
 
 @app.get("/")
@@ -93,5 +95,31 @@ async def report_post(post_id: int):
             return p
     else:
         return {"message": "post not found"}
+
+
+# User api
+@app.post("/create_account/", response_model=UserOut)
+async def create_account(user: UserIn):
+    if not user.created_at and not user.updated_at:
+        user.created_at = str(datetime.datetime.fromtimestamp(time.time()).strftime('%Y/%m/%d %H:%M:%S'))
+        user.updated_at = str(datetime.datetime.now(datetime.UTC).strftime('%Y/%m/%d %H:%M:%S'))
+
+    if len(user_db) == 0:
+        user.id = 1
+    else:
+        user.id = len(user_db) + 1
+
+    hashed_pwd = hashing_password(user.password)
+    user.password = hashed_pwd
+    account = user.model_dump()
+    user_db.append(account)
+    return account
+
+
+@app.get("/users/")
+async def get_accounts() -> list[UserOut]:
+    return user_db
+
+
 
 

@@ -1,4 +1,6 @@
-import re
+import re, hashlib, secrets
+
+salt = secrets.token_bytes(16)
 
 SUBJECT_CLASS = {
     "Gouvernance et institutions publiques": [
@@ -127,6 +129,11 @@ def search_text(text, postDB):
                     result.append(item)
 
     return result
+
+
+def hashing_password(pwd):
+    hashed_password = hashlib.scrypt(pwd.encode('utf-8'), salt=salt, n=16384, r=8, p=1)
+    return hashed_password.hex()
 
 
 """
