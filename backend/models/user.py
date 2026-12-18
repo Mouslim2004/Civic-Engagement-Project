@@ -8,6 +8,9 @@ class BaseUser(BaseModel):
     last_name: str = Field(min_length=3, max_length=15)
     phone: str = Field(min_length=7, max_length=15)
     email: EmailStr
+    # For statistic purpose
+    city: str | None = None
+    age: int | None = None
     created_at: str | None = None
     updated_at: str | None = None
 
@@ -31,13 +34,8 @@ class UserIn(BaseUser):
     password: str = Field(default=None, title="This is the paasword of the user", max_length=15)
 
 
-class UserOut(BaseModel):
-    id: int | None = None
-    username: str
-    first_name: str
-    last_name: str
-    phone: str
-    email: EmailStr
+class UserOut(BaseUser):
+    pass
 
 
 

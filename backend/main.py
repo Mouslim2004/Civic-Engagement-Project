@@ -1,8 +1,9 @@
 from fastapi import FastAPI
-from models.post import Post
+from models.post import Post, SignalPost
 from models.user import UserOut, UserIn
-from utils import define_category_subcategory, get_tags, search_text, hashing_password, valid_user_data
+from utils import define_category_subcategory, get_tags, search_text, hashing_password
 import datetime, time
+from fastapi.encoders import jsonable_encoder
 
 app = FastAPI()
 
@@ -87,14 +88,14 @@ async def delete_post(post_id: int):
         return {"message": "post not found"}
 
 
-@app.get("/report_post/{post_id}")
-async def report_post(post_id: int):
+@app.patch("/report_post/{post_id}")
+async def report_post(post_id: int, s_post: SignalPost) -> Post:
+    # stored_post_data = None
+    s_post_dict = s_post.model_dump()
     for p in post_db:
-        if p["id"] == post_id:
-            p["is_signaled"] += 1
+        if post_id == p["id"]:
+            p["signaled_post"].append(s_post_dict)
             return p
-    else:
-        return {"message": "post not found"}
 
 
 # User api
@@ -120,6 +121,16 @@ async def create_account(user: UserIn):
 async def get_accounts() -> list[UserOut]:
     return user_db
 
+
+@app.delete("/delete_account/{user_id}")
+async def delete_account(user_id: int):
+    for user in user_db:
+        if user["id"] == user_id:
+            user_db.remove(user)
+            return {"message": "account removed"}
+
+    else:
+        return {"message": "account not found"}
 
 
 

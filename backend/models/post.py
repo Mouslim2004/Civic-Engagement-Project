@@ -9,7 +9,7 @@ class Post(BaseModel):
     subcategory: str
     publish: bool = Field(default=False, title="The status of the post")
     tags: list[str] = []
-    is_signaled: int = Field(default=0, title="The state of the post")
+    signaled_post: list[dict] = []
     created_at: str | None = None
     updated_at: str | None = None
 
@@ -26,6 +26,10 @@ class Post(BaseModel):
         }
     }
 
+
+class SignalPost(BaseModel):
+    userID: int
+    reason: str = Field(min_length=10)
 
 
 
