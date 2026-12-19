@@ -1,9 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, status
 from models.post import Post, SignalPost
 from models.user import UserOut, UserIn
 from utils import define_category_subcategory, get_tags, search_text, hashing_password
 import datetime, time
-from fastapi.encoders import jsonable_encoder
+from starlette.exceptions import HTTPException
 
 app = FastAPI()
 
@@ -16,14 +16,19 @@ async def root():
     return {"message": "Hello World"}
 
 
-@app.get("/get_post/")
+@app.get("/get_post/", status_code=status.HTTP_100_CONTINUE)
 async def get_post():
     result = []
     for item in post_db:
         if item["publish"]:
             result.append(item)
+        return result
 
-    return result
+    else:
+        raise HTTPException(status_code=100,
+                            detail="No available post found",
+                            headers={"X-Error": "No available post found"},
+                            )
 
 
 @app.get("/search_post/")
@@ -117,7 +122,7 @@ async def create_account(user: UserIn):
     return account
 
 
-@app.get("/users/")
+@app.get("/accounts/")
 async def get_accounts() -> list[UserOut]:
     return user_db
 
@@ -131,6 +136,41 @@ async def delete_account(user_id: int):
 
     else:
         return {"message": "account not found"}
+
+
+@app.put("/update_account/{user_id}")
+async def update_account(user_id: int, user: UserOut) -> UserOut:
+    for account in user_db:
+        if account["id"] == user_id:
+            account["username"] = user.username
+            account["first_name"] = user.first_name
+            account["last_name"] = user.last_name
+            account["phone"] = user.phone
+            account["email"] = user.email
+            if user.age or user.city:
+                account["age"] = user.age
+                account["city"] = user.city
+
+            account["updated_at"] = str(datetime.datetime.now(datetime.UTC).strftime('%Y/%m/%d %H:%M:%S'))
+            return account
+
+    else:
+        raise HTTPException(status_code=404,
+                            detail="Account not found",
+                            headers={"X-Error": "User account does not exist"},
+                            )
+
+
+@app.get("/get_account/{user_id}")
+async def get_single_account(user_id: int) -> UserOut:
+    for user in user_db:
+        if user["id"] == user_id:
+            return user
+    else:
+        raise HTTPException(status_code=404,
+                            detail="Account not found",
+                            headers={"X-Error": "User account does not exist"},
+                            )
 
 
 
