@@ -6,11 +6,11 @@ class BaseUser(BaseModel):
     username: str = Field(min_length=3, max_length=15)
     first_name: str = Field(min_length=3, max_length=15)
     last_name: str = Field(min_length=3, max_length=15)
-    phone: str = Field(min_length=7, max_length=15)
     email: EmailStr
     # For statistic purpose
     city: str | None = None
-    age: int | None = None
+    date_of_birth: int | None = None
+    gender: str | None = None
     created_at: str | None = None
     updated_at: str | None = None
 

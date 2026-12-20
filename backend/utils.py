@@ -1,4 +1,6 @@
-import re, hashlib, secrets
+import hashlib
+import re
+import secrets
 
 salt = secrets.token_bytes(16)
 
@@ -134,6 +136,24 @@ def search_text(text, postDB):
 def hashing_password(pwd):
     hashed_password = hashlib.scrypt(pwd.encode('utf-8'), salt=salt, n=16384, r=8, p=1)
     return hashed_password.hex()
+
+
+def search_user(text, userDB):
+    result = []
+    for user in userDB:
+        if user["username"].lower().startswith(text.lower()) or \
+                text.lower() == user["username"].lower():
+            result.append(user)
+
+        if user["first_name"].lower().startswith(text.lower()) or \
+                text.lower() == user["first_name"].lower():
+            result.append(user)
+
+        if user["last_name"].lower().startswith(text.lower()) or \
+                text.lower() == user["last_name"].lower():
+            result.append(user)
+
+    return result
 
 
 """

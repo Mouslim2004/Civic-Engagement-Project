@@ -10,6 +10,8 @@ class Post(BaseModel):
     publish: bool = Field(default=False, title="The status of the post")
     tags: list[str] = []
     signaled_post: list[dict] = []
+    like: list[int] = []
+    userID: int
     created_at: str | None = None
     updated_at: str | None = None
 

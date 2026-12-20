@@ -1,9 +1,12 @@
+import datetime
+import time
+
 from fastapi import FastAPI, status
+from starlette.exceptions import HTTPException
+
 from models.post import Post, SignalPost
 from models.user import UserOut, UserIn
-from utils import define_category_subcategory, get_tags, search_text, hashing_password
-import datetime, time
-from starlette.exceptions import HTTPException
+from utils import define_category_subcategory, get_tags, search_text, hashing_password, search_user
 
 app = FastAPI()
 
@@ -171,6 +174,14 @@ async def get_single_account(user_id: int) -> UserOut:
                             detail="Account not found",
                             headers={"X-Error": "User account does not exist"},
                             )
+
+
+@app.get("/search_account/")
+async def search_account(text_search: str) -> list[UserOut]:
+    result = search_user(text_search, user_db)
+    return result
+
+
 
 
 
