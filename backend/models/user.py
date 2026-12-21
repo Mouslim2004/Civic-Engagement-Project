@@ -11,6 +11,9 @@ class BaseUser(BaseModel):
     city: str | None = None
     date_of_birth: int | None = None
     gender: str | None = None
+
+    # for security
+    disabled: bool = Field(default=False)
     created_at: str | None = None
     updated_at: str | None = None
 
