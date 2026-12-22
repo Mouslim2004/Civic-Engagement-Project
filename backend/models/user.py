@@ -1,8 +1,9 @@
 from pydantic import BaseModel, Field, EmailStr
+from sqlmodel import SQLModel
 
 
-class BaseUser(BaseModel):
-    id: int | None = None
+class BaseUser(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
     username: str = Field(min_length=3, max_length=15)
     first_name: str = Field(min_length=3, max_length=15)
     last_name: str = Field(min_length=3, max_length=15)

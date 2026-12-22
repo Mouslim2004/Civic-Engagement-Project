@@ -1,8 +1,9 @@
 from pydantic import BaseModel, Field
+from sqlmodel import SQLModel
 
 
-class Post(BaseModel):
-    id: int | None = None
+class Post(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
     title: str = Field(title="The title of the post", max_length=100, min_length=10)  # examples=["Foo"]
     description: str = Field(title="The description of the post", max_length=1000, min_length=10)
     category: str
@@ -12,6 +13,7 @@ class Post(BaseModel):
     signaled_post: list[dict] = []
     like: list[int] = []
     userID: int
+    link: str | None = None
     created_at: str | None = None
     updated_at: str | None = None
 

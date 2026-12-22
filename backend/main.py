@@ -5,6 +5,7 @@ from fastapi import FastAPI, status, Depends
 from starlette.exceptions import HTTPException
 from pydantic import BaseModel
 from typing import Annotated
+from fastapi.middleware.cors import CORSMiddleware
 
 from models.post import Post, SignalPost
 from models.user import UserOut, UserIn
@@ -17,7 +18,44 @@ from pwdlib import PasswordHash
 import jwt
 from jwt.exceptions import InvalidTokenError
 
-app = FastAPI()
+# To manipulate DB
+from sqlmodel import Field, Session, SQLModel, create_engine, select
+
+sqlite_file_name = "database.db"
+sqlite_url = f"sqlite:///{sqlite_file_name}"
+
+connect_args = {"check_same_thread": False}
+engine = create_engine(sqlite_url, connect_args=connect_args)
+
+
+def create_db_and_tables():
+    SQLModel.metadata.create_all(engine)
+
+
+def get_session():
+    with Session(engine) as session:
+        yield session
+
+
+SessionDep = Annotated[Session, Depends(get_session)]
+
+app = FastAPI(dependencies=[Depends(create_db_and_tables, scope="lifespan")])
+
+origins = [
+    "http://localhost.tiangolo.com",
+    "https://localhost.tiangolo.com",
+    "http://localhost",
+    "http://localhost:8080",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 post_db = []
 user_db = []
@@ -30,14 +68,15 @@ async def root():
     return {"message": "Hello World"}
 
 
-@app.get("/get_post/", status_code=status.HTTP_100_CONTINUE)
-async def get_post():
-    result = []
-    for item in post_db:
+@app.get("/get_post/", response_model=list[Post], status_code=status.HTTP_100_CONTINUE)
+async def get_post(session: SessionDep):
+    result = session.exec(select(Post))
+    """for item in post_db:
         if item["publish"]:
             result.append(item)
+        return result"""
+    if result:
         return result
-
     else:
         raise HTTPException(status_code=100,
                             detail="No available post found",
@@ -51,8 +90,8 @@ async def search_post(text_search: str):
     return result
 
 
-@app.post("/create_post/")
-async def create_post(idea: Post):
+@app.post("/create_post/", response_model=Post)
+async def create_post(idea: Post, session: SessionDep):
     result = define_category_subcategory(idea.category, idea.subcategory)
 
     if len(post_db) == 0:
@@ -70,41 +109,65 @@ async def create_post(idea: Post):
         idea.updated_at = str(datetime.now(UTC).strftime('%Y/%m/%d %H:%M:%S'))
         idea.tags = get_tags(idea.description)
 
-    post_dict = idea.model_dump()
-    post_db.append(post_dict)
-    return post_dict
+    session.add(idea)
+    session.commit()
+    session.refresh(idea)
+    # post_dict = idea.model_dump()
+    # post_db.append(post_dict)
+    return idea  # post_dict
 
 
-@app.get("/get_post/{post_id}")
-async def get_single_post(post_id: int):
-    for post in post_db:
+@app.get("/get_post/{post_id}", response_model=Post)
+async def get_single_post(post_id: int, session: SessionDep) -> Post:
+    post = session.get(Post, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    return post
+
+    """for post in post_db:
         if post["id"] == post_id:
             return post
     else:
-        return {"message": "No post found"}
+        return {"message": "No post found"}"""
 
 
-@app.put("/update_post/{post_id}")
-async def update_post(post_id: int, post: Post):
-    for p in post_db:
+@app.put("/update_post/{post_id}", response_model=Post)
+async def update_post(post_id: int, post: Post, session: SessionDep):
+    p_db = session.get(Post, post_id)
+    if not p_db:
+        raise HTTPException(status_code=404, detail="Post not found")
+    hero_data = post.model_dump(exclude_unset=True)
+    p_db.sqlmodel_update(hero_data)
+    session.add(p_db)
+    session.commit()
+    session.refresh(p_db)
+    return p_db
+
+    """for p in post_db:
         if p["id"] == post_id:
             p["title"] = post.title
             p["description"] = post.description
             p["updated_at"] = str(datetime.now(UTC).strftime('%Y/%m/%d %H:%M:%S'))
             return p
     else:
-        return {"message": "post not found"}
+        return {"message": "post not found"}"""
 
 
 @app.delete("/delete_post/{post_id}")
-async def delete_post(post_id: int):
-    for p in post_db:
+async def delete_post(post_id: int, session: SessionDep):
+    post = session.get(Post, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    session.delete(post)
+    session.commit()
+    return {"ok": True}
+    """for p in post_db:
         if p["id"] == post_id:
             post_db.remove(p)
             return {"message": "post removed"}
 
     else:
-        return {"message": "post not found"}
+        return {"message": "post not found"}"""
 
 
 @app.patch("/report_post/{post_id}")
@@ -266,7 +329,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
 
 
 async def get_current_active_user(
-    current_user: Annotated[UserOut, Depends(get_current_user)],
+        current_user: Annotated[UserOut, Depends(get_current_user)],
 ):
     if current_user["disabled"]:
         raise HTTPException(status_code=400, detail="Inactive user")
@@ -275,7 +338,7 @@ async def get_current_active_user(
 
 @app.post("/token")
 async def login_for_access_token(
-    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+        form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
     user = authenticate_user(user_db, form_data.username, form_data.password)
     if not user:
@@ -293,9 +356,6 @@ async def login_for_access_token(
 
 @app.get("/users/me/")
 async def read_users_me(
-    current_user: Annotated[UserOut, Depends(get_current_active_user)],
+        current_user: Annotated[UserOut, Depends(get_current_active_user)],
 ) -> UserOut:
     return current_user
-
-
-
