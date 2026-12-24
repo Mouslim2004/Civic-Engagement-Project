@@ -7,8 +7,10 @@ from jwt.exceptions import InvalidTokenError
 from typing import Annotated
 from fastapi import Depends, status
 from fastapi.exceptions import HTTPException
-from models.user import UserOut
+from models.user import UserOut, UserIn
 from fastapi.security import OAuth2PasswordBearer
+from database import SessionDep
+from sqlmodel import select
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
@@ -17,8 +19,6 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 30
 password_hash = PasswordHash.recommended()
 SECRET_KEY = secrets.token_hex(32)
 ALGORITHM = "HS256"
-
-user_db = []
 
 
 class Token(BaseModel):
@@ -38,17 +38,21 @@ def verify_password(plain_password, hashed_password):
     return password_hash.verify(plain_password, hashed_password)
 
 
-def get_user(db, username: str):
-    for user in db:
+def get_user(username: str, session: SessionDep):
+    user_db = select(UserIn).where(UserIn.username == username)
+    result = session.exec(user_db).first()
+    return result
+    """for user in db:
         if user["username"].lower() == username.lower():
-            return user
+            return user"""
 
 
-def authenticate_user(user_db, username: str, password: str):
-    user = get_user(user_db, username)
+def authenticate_user(username: str, password: str, session: SessionDep):
+    # result = session.exec(select(UserIn))
+    user = get_user(username, session)
     if not user:
         return False
-    if not verify_password(password, user["password"]):
+    if not verify_password(password, user.password):
         return False
     return user
 
@@ -64,7 +68,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
     return encoded_jwt
 
 
-async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], session: SessionDep):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -78,7 +82,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
         token_data = TokenData(username=username)
     except InvalidTokenError:
         raise credentials_exception
-    user = get_user(user_db, username=token_data.username)
+    user = get_user(username=token_data.username, session=session)
     if user is None:
         raise credentials_exception
     return user
@@ -87,7 +91,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
 async def get_current_active_user(
         current_user: Annotated[UserOut, Depends(get_current_user)],
 ):
-    if current_user["disabled"]:
+    if current_user.disabled:
         raise HTTPException(status_code=400, detail="Inactive user")
     return current_user
 

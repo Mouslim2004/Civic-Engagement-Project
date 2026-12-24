@@ -1,9 +1,8 @@
-from pydantic import BaseModel, Field, EmailStr
-from sqlmodel import SQLModel
+from pydantic import BaseModel, EmailStr
+from sqlmodel import SQLModel, Field
 
 
-class BaseUser(SQLModel, table=True):
-    id: int | None = Field(default=None, primary_key=True)
+class BaseUser(SQLModel):
     username: str = Field(min_length=3, max_length=15)
     first_name: str = Field(min_length=3, max_length=15)
     last_name: str = Field(min_length=3, max_length=15)
@@ -34,7 +33,8 @@ class BaseUser(SQLModel, table=True):
     }
 
 
-class UserIn(BaseUser):
+class UserIn(BaseUser, table=True):
+    id: int | None = Field(default=None, primary_key=True)
     password: str = Field(default=None, title="This is the paasword of the user", max_length=15)
 
 

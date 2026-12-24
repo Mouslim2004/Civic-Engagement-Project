@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from database import create_db_and_tables
+from routers import user, post
 
 
 app = FastAPI(dependencies=[Depends(create_db_and_tables, scope="lifespan")])
@@ -20,7 +21,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(post.router)
+app.include_router(user.router)
 
+
+@app.get("/")
+async def root():
+    return {"message": "Hello World"}
 
 
 

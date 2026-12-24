@@ -5,6 +5,9 @@ import time
 from utils import search_user
 from typing import Annotated
 
+from database import SessionDep
+from sqlmodel import select
+
 from fastapi.exceptions import HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from dependencies import Token, hashing_password, get_current_active_user, create_access_token, \
@@ -12,46 +15,83 @@ from dependencies import Token, hashing_password, get_current_active_user, creat
 
 router = APIRouter()
 
-user_db = []
-
 
 @router.post("/create_account/", response_model=UserOut)
-async def create_account(user: UserIn):
+async def create_account(user: UserIn, session: SessionDep):
+
     if not user.created_at and not user.updated_at:
         user.created_at = str(datetime.fromtimestamp(time.time()).strftime('%Y/%m/%d %H:%M:%S'))
         user.updated_at = str(datetime.now(UTC).strftime('%Y/%m/%d %H:%M:%S'))
 
-    if len(user_db) == 0:
+    """if len(user_db) == 0:
         user.id = 1
     else:
-        user.id = len(user_db) + 1
+        user.id = len(user_db) + 1"""
 
     hashed_pwd = hashing_password(user.password)
     user.password = hashed_pwd
-    account = user.model_dump()
-    user_db.append(account)
-    return account
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    # account = user.model_dump()
+    # user_db.append(account)
+    return user
 
 
 @router.get("/accounts/")
-async def get_accounts() -> list[UserOut]:
-    return user_db
+async def get_accounts(session: SessionDep,
+                       current_user: Annotated[UserOut, Depends(get_current_active_user)]) -> list[UserOut]:
+    if not current_user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials")
+    user_db = select(UserIn)
+    result = session.exec(user_db)
+    return result
 
 
 @router.delete("/delete_account/{user_id}")
-async def delete_account(user_id: int):
-    for user in user_db:
+async def delete_account(user_id: int, session: SessionDep,
+                         current_user: Annotated[UserOut, Depends(get_current_active_user)]):
+
+    user = session.get(UserIn, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if user.id != current_user["id"]:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized action")
+
+    session.delete(user)
+    session.commit()
+    return {"ok": True}
+
+    """for user in user_db:
         if user["id"] == user_id:
             user_db.remove(user)
             return {"message": "account removed"}
 
     else:
-        return {"message": "account not found"}
+        return {"message": "account not found"}"""
 
 
 @router.put("/update_account/{user_id}")
-async def update_account(user_id: int, user: UserOut) -> UserOut:
-    for account in user_db:
+async def update_account(user_id: int, user: UserOut, session: SessionDep,
+                         current_user: Annotated[UserOut, Depends(get_current_active_user)]) -> UserOut:
+
+    user_db = session.get(UserIn, user_id)
+    if not user_db:
+        raise HTTPException(status_code=404, detail="User not found",
+                            headers={"X-Error": "User account does not exist"},)
+
+    if user_db.id != current_user["id"]:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized action")
+
+    user_data = user.model_dump(exclude_unset=True)
+    user_db.sqlmodel_update(user_data)
+    session.add(user_db)
+    session.commit()
+    session.refresh(user_db)
+    return user_db
+
+    """for account in user_db:
         if account["id"] == user_id:
             account["username"] = user.username
             account["first_name"] = user.first_name
@@ -69,41 +109,54 @@ async def update_account(user_id: int, user: UserOut) -> UserOut:
         raise HTTPException(status_code=404,
                             detail="Account not found",
                             headers={"X-Error": "User account does not exist"},
-                            )
+                            )"""
 
 
 @router.get("/get_account/{user_id}")
-async def get_single_account(user_id: int) -> UserOut:
-    for user in user_db:
+async def get_single_account(user_id: int, session: SessionDep) -> UserOut:
+    user_db = session.get(UserIn, user_id)
+    if not user_db:
+        raise HTTPException(status_code=404,
+                            detail="Account not found",
+                            headers={"X-Error": "User account does not exist"},
+                            )
+
+    return user_db
+    """for user in user_db:
         if user["id"] == user_id:
             return user
     else:
         raise HTTPException(status_code=404,
                             detail="Account not found",
                             headers={"X-Error": "User account does not exist"},
-                            )
+                            )"""
 
 
 @router.get("/search_account/")
-async def search_account(text_search: str) -> list[UserOut]:
-    result = search_user(text_search, user_db)
+async def search_account(text_search: str, session: SessionDep) -> list[UserOut]:
+    user_db = select(UserIn)
+    result_user = session.exec(user_db)
+    result = search_user(text_search, result_user)
     return result
 
 
 @router.post("/token")
 async def login_for_access_token(
         form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+        session: SessionDep
 ) -> Token:
-    user = authenticate_user(user_db, form_data.username, form_data.password)
+    # user_db = select(UserIn)
+    # result_user = session.exec(user_db)
+    user = authenticate_user(form_data.username, form_data.password, session=session)
     if not user:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": user["username"]}, expires_delta=access_token_expires
+        data={"sub": user.username}, expires_delta=access_token_expires
     )
     return Token(access_token=access_token, token_type="bearer")
 

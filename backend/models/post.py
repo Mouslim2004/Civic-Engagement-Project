@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field
-from sqlmodel import SQLModel
+from pydantic import BaseModel
+from sqlmodel import SQLModel, Field
+from sqlalchemy import JSON, Column
 
 
 class Post(SQLModel, table=True):
@@ -9,9 +10,9 @@ class Post(SQLModel, table=True):
     category: str
     subcategory: str
     publish: bool = Field(default=False, title="The status of the post")
-    tags: list[str] = []
-    signaled_post: list[dict] = []
-    like: list[int] = []
+    tags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    signaled_post: list[dict] = Field(default_factory=list, sa_column=Column(JSON))
+    like: list[int] = Field(default_factory=list, sa_column=Column(JSON))
     userID: int
     link: str | None = None
     created_at: str | None = None
