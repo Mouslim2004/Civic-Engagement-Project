@@ -30,8 +30,9 @@ async def get_post(session: SessionDep):
 
 
 @router.get("/search_post/")
-async def search_post(text_search: str):
-    result = search_text(text_search, post_db)
+async def search_post(text_search: str, session: SessionDep):
+    posts = session.exec(select(Post))
+    result = search_text(text_search, posts)
     return result
 
 
@@ -88,8 +89,14 @@ async def update_post(post_id: int, post: Post, session: SessionDep,
     if not p_db:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    if p_db.userID != current_user["id"]:
+    if p_db.userID != current_user.id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized action")
+
+    result = define_category_subcategory(post.category, post.subcategory)
+    if result:
+        pass
+    else:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category or Subcategory not found")
 
     post_data = post.model_dump(exclude_unset=True)
     p_db.sqlmodel_update(post_data)
@@ -115,7 +122,7 @@ async def delete_post(post_id: int, session: SessionDep,
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    if post.userID != current_user["id"]:
+    if post.userID != current_user.id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized action")
 
     session.delete(post)

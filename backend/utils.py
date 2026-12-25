@@ -113,19 +113,44 @@ def get_tags(description):
 def search_text(text, postDB):
     result = []
     for item in postDB:
-        if item["publish"]:
-            for word in item["title"].split():
-                if text.lower().startswith(word.lower()) or text.lower() == word.lower():
+        if item.publish:
+            item = dict(item)
+            for k, v in item.items():
+                if k == "tags":
+                    for word in v:
+                        ht, wd = word.split("#")
+                        if word.lower().startswith(
+                                text.lower()) or text.lower() == word.lower() or text.lower() == wd.lower():
+                            result.append(item)
+                        break
+                if k in ["category", "subcategory", "title", "description"]:
+                    for val in v.split():
+                        if val.lower().startswith(text.lower()) or text.lower() == val.lower():
+                            result.append(item)
+                        break
+
+            """for word in item.title.split():
+                if word.lower().startswith(text.lower()) or text.lower() == word.lower():
                     result.append(item)
 
-            for word in item["description"].split():
-                if text.lower().startswith(word.lower()) or text.lower() == word.lower():
+            for word in item.description.split():
+                if word.lower().startswith(text.lower()) or text.lower() == word.lower():
                     result.append(item)
 
-            for word in item["tags"]:
+            for word in item.category.split():
+                if word.lower().startswith(text.lower()) or text.lower() == word.lower():
+                    result.append(item)
+
+            for word in item.subcategory.split():
+                if word.lower().startswith(text.lower()) or text.lower() == word.lower():
+                    result.append(item)
+                    
+            for word in item.tags:
                 ht, wd = word.split("#")
-                if text.lower().startswith(word.lower()) or text.lower() == word.lower() or text.lower() == wd.lower():
+                if word.lower().startswith(text.lower()) or text.lower() == word.lower() or text.lower() == wd.lower():
                     result.append(item)
+            
+            """
 
     return result
 
@@ -133,16 +158,16 @@ def search_text(text, postDB):
 def search_user(text, userDB):
     result = []
     for user in userDB:
-        if user["username"].lower().startswith(text.lower()) or \
-                text.lower() == user["username"].lower():
+        if user.username.lower().startswith(text.lower()) or \
+                text.lower() == user.username.lower():
             result.append(user)
 
-        if user["first_name"].lower().startswith(text.lower()) or \
-                text.lower() == user["first_name"].lower():
+        if user.first_name.lower().startswith(text.lower()) or \
+                text.lower() == user.first_name.lower():
             result.append(user)
 
-        if user["last_name"].lower().startswith(text.lower()) or \
-                text.lower() == user["last_name"].lower():
+        if user.last_name.lower().startswith(text.lower()) or \
+                text.lower() == user.last_name.lower():
             result.append(user)
 
     return result
