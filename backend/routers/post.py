@@ -5,7 +5,7 @@ from sqlmodel import select
 from fastapi.exceptions import HTTPException
 from utils import search_text, define_category_subcategory, get_tags
 from datetime import datetime, UTC
-from models.user import UserOut
+from models.user import UserOut, UserIn
 import time
 from typing import Annotated
 from dependencies import get_current_active_user
@@ -141,12 +141,26 @@ async def delete_post(post_id: int, session: SessionDep,
 async def report_post(post_id: int, s_post: SignalPost, session: SessionDep,
                       current_user: Annotated[UserOut, Depends(get_current_active_user)]) -> Post:
     # stored_post_data = None
-    # s_post_dict = s_post.model_dump()
+    s_post_dict = s_post.model_dump()
+    if not current_user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials")
+
     p_db = session.get(Post, post_id)
+    """if p_db.userID != current_user.id:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials")"""
+
     if not p_db:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    post_data = s_post.model_dump(exclude_unset=True)
+    users = session.exec(select(UserIn))
+    for user in users:
+        if user.id == s_post.user_id:
+            continue
+    else:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+
+    p_db.signaled_post.append(s_post_dict)
+    post_data = p_db.model_dump(exclude_unset=True)
     p_db.sqlmodel_update(post_data)
     session.add(p_db)
     session.commit()
@@ -157,7 +171,6 @@ async def report_post(post_id: int, s_post: SignalPost, session: SessionDep,
         if post_id == p["id"]:
             p["signaled_post"].append(s_post_dict)
             return p"""
-
 
 
 

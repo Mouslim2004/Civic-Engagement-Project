@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, status
 from models.user import UserOut, UserIn
+from models.post import Post
 from datetime import datetime, UTC, timedelta
 import time
 from utils import search_user
@@ -30,6 +31,14 @@ async def create_account(user: UserIn, session: SessionDep):
 
     hashed_pwd = hashing_password(user.password)
     user.password = hashed_pwd
+
+    users = session.exec(select(UserIn))
+    for userDB in users:
+        if userDB.email == user.email:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already used")
+        elif userDB.username == user.username:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username already used")
+
     session.add(user)
     session.commit()
     session.refresh(user)
@@ -56,8 +65,14 @@ async def delete_account(user_id: int, session: SessionDep,
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    if user.id != current_user["id"]:
+    if user.id != current_user.id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized action")
+
+    post_db = session.exec(select(Post))
+    for post in post_db:
+        if post.userID == user.id:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                                detail="Cannot delete account with active post(s)")
 
     session.delete(user)
     session.commit()

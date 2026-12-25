@@ -3,7 +3,7 @@ from sqlmodel import SQLModel, Field
 
 
 class BaseUser(SQLModel):
-    username: str = Field(min_length=3, max_length=15)
+    username: str = Field(min_length=3, max_length=15, unique=True)
     first_name: str = Field(min_length=3, max_length=15)
     last_name: str = Field(min_length=3, max_length=15)
     email: EmailStr
