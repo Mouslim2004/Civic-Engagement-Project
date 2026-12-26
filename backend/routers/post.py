@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import APIRouter, status, Depends
 from models.post import Post, SignalPost
 from database import SessionDep
@@ -54,10 +56,11 @@ async def create_post(idea: Post, session: SessionDep,
     else:
         return {"message": "Missing values"}
 
-    if not idea.created_at and not idea.updated_at and not idea.tags:
+    if not idea.created_at and not idea.updated_at and not idea.tags and not idea.link:
         idea.created_at = str(datetime.fromtimestamp(time.time()).strftime('%Y/%m/%d %H:%M:%S'))
         idea.updated_at = str(datetime.now(UTC).strftime('%Y/%m/%d %H:%M:%S'))
         idea.tags = get_tags(idea.description)
+        idea.link = str(secrets.token_urlsafe(8))
 
     idea.userID = current_user.id
     session.add(idea)
@@ -141,7 +144,6 @@ async def delete_post(post_id: int, session: SessionDep,
 async def report_post(post_id: int, s_post: SignalPost, session: SessionDep,
                       current_user: Annotated[UserOut, Depends(get_current_active_user)]) -> Post:
     # stored_post_data = None
-    s_post_dict = s_post.model_dump()
     if not current_user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials")
 
@@ -156,12 +158,14 @@ async def report_post(post_id: int, s_post: SignalPost, session: SessionDep,
     for user in users:
         if user.id == s_post.user_id:
             continue
-    else:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        else:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
-    p_db.signaled_post.append(s_post_dict)
-    post_data = p_db.model_dump(exclude_unset=True)
-    p_db.sqlmodel_update(post_data)
+    s_post_dict = s_post.model_dump()
+    current_reports = p_db.signaled_post or []
+    p_db.signaled_post = [*current_reports, s_post_dict]
+    # post_data = p_db.model_dump(exclude_unset=True)
+    # p_db.sqlmodel_update(post_data)
     session.add(p_db)
     session.commit()
     session.refresh(p_db)
@@ -172,6 +176,27 @@ async def report_post(post_id: int, s_post: SignalPost, session: SessionDep,
             p["signaled_post"].append(s_post_dict)
             return p"""
 
+
+@router.get("/like/{post_id}")
+async def like_post(post_id: int, session: SessionDep,
+                    current_user: Annotated[UserOut, Depends(get_current_active_user)]):
+    if not current_user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials")
+
+    post = session.get(Post, post_id)
+    if not post:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
+
+    current_likes = post.like or []
+
+    if current_user.id in current_likes:
+        post.like = [uid for uid in current_likes if uid != current_user.id]
+    else:
+        post.like = [*current_likes, current_user.id]
+
+    session.add(post)
+    session.commit()
+    session.refresh(post)
 
 
 

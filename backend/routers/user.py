@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import APIRouter, Depends, status
 from models.user import UserOut, UserIn
 from models.post import Post
@@ -20,9 +22,10 @@ router = APIRouter()
 @router.post("/create_account/", response_model=UserOut)
 async def create_account(user: UserIn, session: SessionDep):
 
-    if not user.created_at and not user.updated_at:
+    if not user.created_at and not user.updated_at and not user.link_profile:
         user.created_at = str(datetime.fromtimestamp(time.time()).strftime('%Y/%m/%d %H:%M:%S'))
         user.updated_at = str(datetime.now(UTC).strftime('%Y/%m/%d %H:%M:%S'))
+        user.link_profile = str(secrets.token_urlsafe(4))
 
     """if len(user_db) == 0:
         user.id = 1

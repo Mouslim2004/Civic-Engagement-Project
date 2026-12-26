@@ -7,6 +7,7 @@ class BaseUser(SQLModel):
     first_name: str = Field(min_length=3, max_length=15)
     last_name: str = Field(min_length=3, max_length=15)
     email: EmailStr
+    link_profile: str = Field(default=None, min_length=1)
     # For statistic purpose
     city: str | None = None
     date_of_birth: int | None = None
